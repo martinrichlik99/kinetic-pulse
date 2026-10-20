@@ -1127,7 +1127,7 @@ function localISODate(d) {
 
 // ─── Navigation ───────────────────────────────────────────────────
 // Steht unten im Profil. Zeigt auf einen Blick, ob ein Deploy am Handy angekommen ist.
-var APP_VERSION = 'v2026-09-22';
+var APP_VERSION = 'v2026-10-20';
 
 let currentScreen = 'dashboard';
 var navHistory = ['dashboard'];
@@ -3713,7 +3713,30 @@ sicher(renderSpeicherInfo, 'renderSpeicherInfo');
 // Relativer Pfad — funktioniert egal in welchem Unterordner die App liegt.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(err => {
+    navigator.serviceWorker.register('sw.js').then(function(reg) {
+      // Unter modal-create-plan (z 200): offener Plan-Dialog verdeckt den Banner, damit kein Reload ungespeicherte Eingaben verwirft.
+      function zeigeUpdateBanner() {
+        if (document.getElementById('update-banner')) return;
+        var b = document.createElement('div');
+        b.id = 'update-banner';
+        b.setAttribute('role', 'status');
+        b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:150;background:#c3f400;color:#131313;padding:12px 16px;padding-top:max(12px, env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+        b.innerHTML = '<span>Neue Version verfügbar</span><button style="background:#131313;color:#c3f400;border:none;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px">Jetzt laden</button>';
+        b.querySelector('button').addEventListener('click', function() {
+          saveWorkoutState();
+          location.reload();
+        });
+        document.body.prepend(b);
+      }
+      if (reg.waiting && navigator.serviceWorker.controller) zeigeUpdateBanner();
+      reg.addEventListener('updatefound', function() {
+        var w = reg.installing;
+        if (!w) return;
+        w.addEventListener('statechange', function() {
+          if (w.state === 'installed' && navigator.serviceWorker.controller) zeigeUpdateBanner();
+        });
+      });
+    }).catch(err => {
       console.warn('Service Worker Registrierung fehlgeschlagen:', err);
     });
   });
