@@ -1,6 +1,9 @@
 // Kinetic Pulse – Service Worker
 // Version hochzählen wenn sich Dateien ändern → erzwingt Cache-Update
-const CACHE_NAME = 'kinetic-pulse-v7';
+const CACHE_NAME = 'kinetic-pulse-v8';
+// Übungsbilder liegen auf GitHub. Eigener Cache, überlebt Versionswechsel → einmal angesehen, offline verfügbar.
+const BILDER_CACHE = 'kp-uebungsbilder';
+const BILDER_URL = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/';
 
 // Alle Pfade RELATIV — damit der Worker in jedem Unterordner funktioniert.
 // (v1 cachte '/index.html' in der Server-Wurzel. Die gibt es nicht, addAll schlug
@@ -14,6 +17,7 @@ const ASSETS = [
   'assets/fonts.css',
   'assets/tailwind-base.css',
   'assets/html2canvas.min.js',
+  'assets/uebungen.js',
   'assets/fonts/Archivo-italic-100-900-latin-ext.woff2',
   'assets/fonts/Archivo-italic-100-900-latin.woff2',
   'assets/fonts/Archivo-normal-100-900-latin-ext.woff2',
@@ -42,7 +46,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== BILDER_CACHE).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -51,6 +55,15 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  if (req.url.startsWith(BILDER_URL)) {
+    event.respondWith(
+      caches.open(BILDER_CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+        if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+        return res;
+      })))
+    );
+    return;
+  }
   if (new URL(req.url).origin !== self.location.origin) return;
 
   // HTML network-first: sonst bleibt eine einmal gecachte index.html für immer
