@@ -1,6 +1,6 @@
 // Kinetic Pulse – Service Worker
 // Version hochzählen wenn sich Dateien ändern → erzwingt Cache-Update
-const CACHE_NAME = 'kinetic-pulse-v8';
+const CACHE_NAME = 'kinetic-pulse-v9';
 // Übungsbilder liegen auf GitHub. Eigener Cache, überlebt Versionswechsel → einmal angesehen, offline verfügbar.
 const BILDER_CACHE = 'kp-uebungsbilder';
 const BILDER_URL = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/';
@@ -42,11 +42,12 @@ self.addEventListener('install', event => {
   self.skipWaiting();
 });
 
-// Aktivierung: Alte Caches löschen
+// Aktivierung: nur eigene alte Caches löschen. Alle Apps unter martinrichlik99.github.io
+// teilen sich die Origin und damit die Cache-Liste — fremde (Prüfungsheldin, Schmankerl …) bleiben.
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== BILDER_CACHE).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('kinetic-pulse-') && k !== CACHE_NAME).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
