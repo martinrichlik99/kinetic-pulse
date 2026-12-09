@@ -144,6 +144,13 @@
   .ueb-level.l2 { background:#2a2013; color:#e0a040; border-color:#4a3a1a; }
   .ueb-bilder { position:relative; width:100%; aspect-ratio:4/3; background:#fff; border-radius:12px; overflow:hidden; }
   .ueb-bilder img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transition:opacity .35s; }
+  .ueb-koerper { display:flex; align-items:center; gap:10px; }
+  .ueb-koerper svg { width:22%; max-width:90px; flex:none; }
+  .ueb-koerper polygon { fill:var(--k-333627); }
+  .ueb-koerper polygon.pm { fill:var(--k-c3f400); }
+  .ueb-koerper polygon.sm { fill:var(--k-556d00); }
+  .ueb-koerper p { margin:0 0 4px; font-size:12px; color:var(--k-8e9379); }
+  .ueb-koerper b { color:var(--k-c4c9ac); font-weight:600; }
   .ueb-schritte { margin:0; padding-left:22px; list-style:decimal; display:flex; flex-direction:column; gap:8px; font-size:14px; line-height:1.45; color:var(--k-c4c9ac); }
   .ueb-plan-btn { width:100%; height:44px; background:var(--k-161a0c); border:1px solid var(--k-444933); border-radius:10px; color:var(--k-e2e4cf); font-size:14px; font-weight:600; cursor:pointer; text-align:left; padding:0 14px; display:flex; align-items:center; gap:8px; font-family:inherit; touch-action:manipulation; }
 </style>
@@ -391,6 +398,7 @@ wendeThemaAn(localStorage.getItem('kp_thema'));
     </div>
     <div style="overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:16px">
       <div class="ueb-bilder"><img id="ueb-d-img0" alt=""><img id="ueb-d-img1" alt="" style="opacity:0"></div>
+      <div id="ueb-d-koerper" class="ueb-koerper"></div>
       <ol id="ueb-d-schritte" class="ueb-schritte"></ol>
       <div id="ueb-d-aktion">
         <button onclick="zeigePlanAuswahl()" class="volt-bg" style="width:100%;height:50px;border:none;border-radius:12px;font-size:15px;font-weight:800;font-style:italic;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation">
@@ -2441,11 +2449,30 @@ function zeigeUebung(i) {
   img1.style.opacity = '0';
   clearInterval(uebBildTimer);
   uebBildTimer = setInterval(function() { img1.style.opacity = img1.style.opacity === '0' ? '1' : '0'; }, 1100);
+  document.getElementById('ueb-d-koerper').innerHTML = koerperKarte(e);
   document.getElementById('ueb-d-schritte').innerHTML = e.s.map(function(t) { return '<li>' + t + '</li>'; }).join('');
   document.getElementById('ueb-d-aktion').style.display = 'block';
   document.getElementById('ueb-d-plaene').style.display = 'none';
   document.getElementById('modal-uebung').style.display = 'flex';
   document.querySelector('#modal-uebung button[aria-label="Schließen"]').focus();
+}
+
+var MUSKEL_DE = { abdominals: 'Bauch', abductors: 'Abduktoren', adductors: 'Adduktoren', biceps: 'Bizeps', calves: 'Waden', chest: 'Brust', forearms: 'Unterarme', glutes: 'Po', hamstrings: 'Beinbeuger', lats: 'Latissimus', 'lower back': 'unterer Rücken', 'middle back': 'mittlerer Rücken', neck: 'Nacken', quadriceps: 'Oberschenkel vorne', shoulders: 'Schultern', traps: 'Trapez', triceps: 'Trizeps' };
+
+function koerperKarte(e) {
+  function klasse(m) {
+    function trifft(liste) { return liste.some(function(x) { return x === m || (x === 'middle back' && m === 'lats'); }); }
+    return trifft(e.pm) ? 'pm' : trifft(e.sm) ? 'sm' : '';
+  }
+  function ansicht(teile, titel) {
+    return '<svg viewBox="0 0 1000 2000" role="img" aria-label="' + titel + '">' + teile.map(function(t) {
+      return '<polygon points="' + t[1] + '" class="' + (t[0] && klasse(t[0])) + '"/>';
+    }).join('') + '</svg>';
+  }
+  function namen(liste) { return liste.map(function(m) { return MUSKEL_DE[m]; }).join(', '); }
+  return ansicht(KOERPER.a, 'Vorderseite') + ansicht(KOERPER.p, 'Rückseite') + '<div>' +
+    '<p><b>Hauptmuskeln:</b> ' + namen(e.pm) + '</p>' +
+    (e.sm.length ? '<p><b>Hilfsmuskeln:</b> ' + namen(e.sm) + '</p>' : '') + '</div>';
 }
 
 function zeigeUebungNachName(name) {

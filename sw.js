@@ -1,6 +1,6 @@
 // Kinetic Pulse – Service Worker
 // Version hochzählen wenn sich Dateien ändern → erzwingt Cache-Update
-const CACHE_NAME = 'kinetic-pulse-v9';
+const CACHE_NAME = 'kinetic-pulse-v10';
 // Übungsbilder liegen auf GitHub. Eigener Cache, überlebt Versionswechsel → einmal angesehen, offline verfügbar.
 const BILDER_CACHE = 'kp-uebungsbilder';
 const BILDER_URL = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/';
